@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle Película - Cine IFTS12</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="../index.html">
+                <i class="fas fa-film"></i> Cine IFTS12
+            </a>
+        </div>
+    </nav>
+
+    <!-- DETALLE PELÍCULA -->
+    <div class="container mt-5 mb-5" id="detalle-container">
+        <!-- Se carga con JavaScript -->
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-dark text-white text-center py-4">
+        <p>&copy; 2025 Cine IFTS12. Todos los derechos reservados.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        const API_URL = 'http://localhost:5000';
+        let peliculaActual = null;
+
+        async function cargarDetalles() {
+            const peliculaId = localStorage.getItem('pelicula_id_actual');
+            
+            try {
+                const response = await fetch(`${API_URL}/api/peliculas/${peliculaId}`);
+                const pelicula = await response.json();
+                peliculaActual = pelicula;
+                mostrarDetalles(pelicula);
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function mostrarDetalles(pelicula) {
+            const container = document.getElementById('detalle-container');
+            
+            container.innerHTML = `
+                <div class="row">
+                    <div class="col-md-4">
+                        <img src="../${pelicula.imagen}" class="img-fluid rounded" style="max-height: 500px; object-fit: cover;">
+                        ${pelicula.reestreno ? '<span class="reestreno-badge mt-3 d-inline-block">RE-ESTRENO</span>' : ''}
+                    </div>
+                    <div class="col-md-8">
+                        <h1 class="text-danger">${pelicula.titulo}</h1>
+                        <div class="mb-3">
+                            <p><strong>Año:</strong> ${pelicula.año}</p>
+                            <p><strong>Duración:</strong> ${pelicula.duracion}</p>
+                            <p><strong>Género:</strong> ${pelicula.genero}</p>
+                            <p><strong>Rating:</strong> <span class="badge bg-warning">⭐ ${pelicula.rating}</span></p>
+                        </div>
+                        
+                        <hr>
+                        
+                        <h4>Sinopsis</h4>
+                        <p>${pelicula.sinopsis}</p>
+                        
+                        <hr>
+                        
+                        <h4>Selecciona un horario</h4>
+                        <div class="horarios-container">
+                            ${pelicula.horarios.map(horario => `
+                                <button class="horario-btn" onclick="seleccionarHorario('${horario}')">
+                                    ${horario}
+                                </button>
+                            `).join('')}
+                        </div>
+                        
+                        <div id="horario-seleccionado" class="alert alert-info mt-3" style="display: none;">
+                            Horario seleccionado: <strong id="horario-texto"></strong>
+                        </div>
+                        
+                        <button class="btn btn-success btn-lg mt-4" onclick="continuarCheckout()" id="btn-continuar" disabled>
+                            <i class="fas fa-arrow-right"></i> Continuar al checkout
+                        </button>
+                        <a href="../index.html" class="btn btn-secondary btn-lg mt-4">
+                            <i class="fas fa-arrow-left"></i> Volver
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function seleccionarHorario(horario) {
+            // Remover clase selected de todos
+            document.querySelectorAll('.horario-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            // Agregar clase selected al botón clickeado
+            event.target.classList.add('selected');
+            
+            // Guardar horario
+            localStorage.setItem('horario_seleccionado', horario);
+            
+            // Mostrar confirmación
+            document.getElementById('horario-seleccionado').style.display = 'block';
+            document.getElementById('horario-texto').textContent = horario;
+            document.getElementById('btn-continuar').disabled = false;
+        }
+
+        function continuarCheckout() {
+            const usuario = checkLogin();
+            
+            if (!usuario) {
+                alert('Debes iniciar sesión para reservar');
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            localStorage.setItem('pelicula_id_reserva', peliculaActual.id);
+            window.location.href = 'checkout.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', cargarDetalles);
+    </script>
+</body>
+</html>
